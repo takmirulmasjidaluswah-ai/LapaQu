@@ -1,0 +1,70 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Pengaturan dibaca dari lapaqu.properties; nama, versi, dan logo diambil otomatis dari aplikasi bila tersedia.
+def props = new Properties()
+file("${rootDir}/lapaqu.properties").withInputStream { props.load(new InputStreamReader(it, 'UTF-8')) }
+def info = [:]
+def infoFile = file("${rootDir}/build/info.json")
+if (infoFile.exists()) {
+    try { info = new JsonSlurper().parse(infoFile) } catch (Exception e) { info = [:] }
+}
+def p = { String k, String d -> (props.getProperty(k) ?: d).trim() }
+def namaApp = (info.appNama ?: p('nama', 'LapaQu Digital')).toString().replaceAll('[<>&"]', '').replace("'", "\\'")
+def namaVersi = (info.versi ?: p('versi', '1.0.0')).toString()
+def kodeVersi = ((info.build ?: p('build', '1')).toString()) as int
+def alamat = p('url', '').replace('"', '')
+
+android {
+    namespace 'id.lapaqu.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId p('paket', 'id.lapaqu.app')
+        minSdk 24
+        targetSdk 34
+        versionCode kodeVersi
+        versionName namaVersi
+        resValue 'string', 'app_name', namaApp
+        buildConfigField 'String', 'APP_URL', '"' + alamat + '"'
+        buildConfigField 'String', 'THEME_COLOR', '"' + p('warna', '#FF6B2C') + '"'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("${rootDir}/keystore/lapaqu.jks")
+            storePassword 'lapaqu123'
+            keyAlias 'lapaqu'
+            keyPassword 'lapaqu123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}
