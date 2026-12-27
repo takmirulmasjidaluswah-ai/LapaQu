@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Pasang Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -38,8 +38,20 @@ jobs:
       - name: Buat ikon dari logo (logo 60 persen dari ikon)
         run: python tools/make_icons.py
 
-      - name: Pasang Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Siapkan Android SDK (sudah tersedia di runner GitHub)
+        continue-on-error: true
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "platforms;android-34" "build-tools;34.0.0" || true
+          else
+            echo "sdkmanager tidak ditemukan; Gradle akan mengunduh komponen yang diperlukan"
+          fi
+          mkdir -p "$ANDROID_HOME/licenses"
+          echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license" || true
+          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license" || true
 
       - name: Pasang Gradle
         uses: gradle/actions/setup-gradle@v3
