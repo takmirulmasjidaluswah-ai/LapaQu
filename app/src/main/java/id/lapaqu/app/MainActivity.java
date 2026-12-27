@@ -24,6 +24,8 @@ import android.util.Base64;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -128,6 +130,78 @@ public class MainActivity extends Activity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsAlert(WebView v, String url, String message, final JsResult r) {
+                if (isFinishing()) {
+                    r.cancel();
+                    return true;
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setCancelable(false)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                r.confirm();
+                            }
+                        })
+                        .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView v, String url, String message, final JsResult r) {
+                if (isFinishing()) {
+                    r.cancel();
+                    return true;
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setCancelable(false)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                r.confirm();
+                            }
+                        })
+                        .setNegativeButton("Batal", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                r.cancel();
+                            }
+                        })
+                        .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView v, String url, String message, String def, final JsPromptResult r) {
+                if (isFinishing()) {
+                    r.cancel();
+                    return true;
+                }
+                final EditText et = new EditText(MainActivity.this);
+                et.setText(def == null ? "" : def);
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setView(et)
+                        .setCancelable(false)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                r.confirm(et.getText().toString());
+                            }
+                        })
+                        .setNegativeButton("Batal", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int w) {
+                                r.cancel();
+                            }
+                        })
+                        .show();
+                return true;
+            }
+
             @Override
             public boolean onCreateWindow(WebView v, boolean dialog, boolean userGesture, android.os.Message msg) {
                 return false;
